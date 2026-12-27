@@ -152,7 +152,7 @@ function save_data_unlocked($data) {
         error_log('[SZN] Nie udało się atomowo podmienić pliku danych.');
         return false;
     }
-    @chmod($DATA_FILE, 0600);
+    @chmod(DATA_FILE, 0600);
     return true;
 }
 
