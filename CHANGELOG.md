@@ -1,7 +1,7 @@
 #Changelog
 
 ## 1.0 (2026-10-14)
-Wersja z samymi linkami
+[Wersja z samymi linkami](https://github.com/godai78/SZN/tree/just-links)
 * Pozwala prowadzącym nabór na tworzenie bazy zgłoszeń i generowanie linków do śledzenie, które można wysłać autorom.
 * Dodaje zgłoszenie do bazy z możliwości zmian statusów przez administratora.
 
@@ -25,3 +25,7 @@ Wersja z samymi linkami
  
 ## 2.1.1 (2026-11-24)
 * Poprawiona obsługa odrzuconych zgłoszeń.
+
+## 2.1.2 (2026-12-27)
+* Drobne zmiany redakcyjne.
+
