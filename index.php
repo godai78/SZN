@@ -19,7 +19,8 @@ const DATA_LOCK_FILE = __DIR__ . '/data.lock'; // Tego nie musisz ruszać.
 
 const ALLOWED_EXT = ['doc', 'docx', 'rtf'];
 const MAX_FILE_SIZE = 1 * 1024 * 1024; // Dopuszczalna maksymalna wielkość plików, domyślnie 1MB.
-const MAX_SUBMISSIONS_PER_IP = 10; // Maksymalna ilość zgłoszeń z jednego IP, domyślnie 10.
+const MAX_SUBMISSIONS_PER_IP = 10; // Maksymalna ilość udanych zgłoszeń z jednego IP w oknie limitu, domyślnie 10.
+const MAX_FAILED_SUBMISSIONS_PER_IP = 30; // Maksymalna ilość nieudanych prób zgłoszenia (błędy formularza/pliku) z jednego IP w oknie limitu, domyślnie 30.
 const SUBMISSION_RATE_WINDOW = 3600; // Okno limitu, domyślnie 1 godzina.
 const MAX_LOGIN_ATTEMPTS_PER_IP = 5; // Maksymalna ilość nieudanych prób logowania do admin.
 const LOGIN_RATE_WINDOW = 900; // Czas blokady po nieudanych próbach, domyślnie 15 minut.
@@ -166,7 +167,8 @@ function rate_limit_file($scope) {
     return RATE_LIMIT_DIR . $key . '.json';
 }
 
-function rate_limit_allow($scope, $limit, $windowSeconds) {
+// $record = false: tylko sprawdza limit, nie dopisuje wpisu.
+function rate_limit_allow($scope, $limit, $windowSeconds, $record = true) {
     $path = rate_limit_file($scope);
     $fp = @fopen($path, 'c+');
     if (!$fp) fail_server('Nie można sprawdzić limitu żądań.', 'Nie można otworzyć pliku limitu: ' . $path);
@@ -193,6 +195,12 @@ function rate_limit_allow($scope, $limit, $windowSeconds) {
         flock($fp, LOCK_UN);
         fclose($fp);
         return false;
+    }
+
+    if (!$record) {
+        flock($fp, LOCK_UN);
+        fclose($fp);
+        return true;
     }
 
     $recent[] = $now;
@@ -414,7 +422,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'publi
     $title = trim(mb_substr((string)($_POST['title'] ?? ''), 0, 300, 'UTF-8'));
     $email = trim((string)($_POST['email'] ?? ''));
 
-    if (!rate_limit_allow('public-submit', MAX_SUBMISSIONS_PER_IP, SUBMISSION_RATE_WINDOW)) {
+    $rate_blocked = false;
+    if (!rate_limit_allow('public-submit', MAX_SUBMISSIONS_PER_IP, SUBMISSION_RATE_WINDOW, false)
+        || !rate_limit_allow('public-submit-fail', MAX_FAILED_SUBMISSIONS_PER_IP, SUBMISSION_RATE_WINDOW, false)) {
+        $rate_blocked = true;
         $pub_error = 'Z tego adresu wysłano już wiele zgłoszeń. Spróbuj ponownie później.';
     } elseif ($author === '' || $title === '') {
         $pub_error = 'Wypełnij imię/pseudonim oraz tytuł.';
@@ -444,7 +455,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'publi
         }
     }
 
+    if ($pub_error !== '' && !$rate_blocked) {
+        rate_limit_allow('public-submit-fail', MAX_FAILED_SUBMISSIONS_PER_IP, SUBMISSION_RATE_WINDOW, true);
+    }
+
     if ($pub_error === '') {
+        rate_limit_allow('public-submit', MAX_SUBMISSIONS_PER_IP, SUBMISSION_RATE_WINDOW, true);
         $lock = acquire_data_lock(LOCK_EX);
         $data = load_data_unlocked();
         $now = date('Y-m-d H:i');
@@ -527,6 +543,7 @@ if (empty($_SESSION['ok'])) {
                 <small class="muted" style="margin-bottom:0.2rem">Dozwolone formaty: <b>DOC, DOCX, RTF</b> (maksymalnie 1 MB)</small>
                 <input type="file" name="file" required accept=".doc,.docx,.rtf">
             </label>
+            <small class="muted" style="margin-top:.5rem">Podane dane (imię/pseudonim, adres e-mail, tekst) służą wyłącznie do obsługi naboru i nie są publicznie udostępniane. Informacje o okresie ich przechowywania znajdują się w zasadach naboru.</small>
             <div><button style="margin-top:.5rem">Wyślij zgłoszenie</button></div>
         </div>
     </form>
