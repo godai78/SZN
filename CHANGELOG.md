@@ -27,5 +27,7 @@
 * Poprawiona obsługa odrzuconych zgłoszeń.
 
 ## 2.1.2 (2026-12-27)
+* Obsługa ponownych prób (w tym poprawki w formularzu).
+* Dodanie informacji o przetwarzaniu danych do formularza.
 * Drobne zmiany redakcyjne.
 
