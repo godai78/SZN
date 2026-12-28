@@ -22,11 +22,13 @@ Prosty system do przyjmowania i obsługi zgłoszeń literackich. Umożliwia auto
 
 ## Wymagania
 
-- Serwer obsługujący PHP 7.4 lub nowszy.
-- Włączone rozszerzenia PHP: `mbstring` i `ZipArchive`.
-- Obsługa sesji PHP.
-- Serwer pozwalający na blokowanie plików (`flock`) i atomową zamianę plików (`rename`).
-- Certyfikat SSL – system powinien działać przez HTTPS.
+- Serwer obsługujący PHP 7.4 lub nowszy (zalecane 8.x).
+- Rozszerzenia PHP: `mbstring` i zip (`ZipArchive`). Bez `ZipArchive` pliki DOCX są odrzucane.
+- Sesje PHP oraz włączone wgrywanie plików (`file_uploads`), z limitami `upload_max_filesize` i `post_max_size` co najmniej 1 MB.
+- Prawo zapisu dla PHP w katalogu aplikacji (pliki danych i blokady, pliki tymczasowe, katalogi `uploads/` i `rate-limits/`).
+- Obsługa flock i atomowej zamiany plików (`rename`).
+- HTTPS (wymagane): BASE_URL musi być adresem `https://`.
+- Apache/LiteSpeed (katalogi chroni `.htaccess`). Na nginx trzeba ręcznie zablokować dostęp do `uploads/` i `rate-limits/`.
 
 ## Instalacja
 
